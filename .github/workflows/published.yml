@@ -1,0 +1,25 @@
+name: published
+
+# The listing on the store, not the repository. This cannot pass until the store has approved the
+# version in manifest.json, so it runs by hand after an update goes live (RELEASING.md step 9) and
+# never on a pull request.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  published:
+    name: the store serves this listing
+    runs-on: ubuntu-latest
+    steps:
+      # Pinned to commit SHAs, as in checks.yml: a tag that moves cannot change what runs here.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 'lts/*'
+
+      - name: Check the published store listing
+        run: node scripts/check-published.mjs

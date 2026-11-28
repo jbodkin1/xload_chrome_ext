@@ -77,6 +77,20 @@ const prose = (text) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+const manifestName = manifest.name.replace(/^__MSG_(\w+)__$/, (m, key) => catalog('en')[key].message);
+
+// The heading and the first paragraph of the overview are what a visitor reads. The page's payload
+// also carries the item's embedded manifest, whose description is the summary, so searching the
+// whole document would report a summary the listing is not showing.
+const visibleName = (html) => {
+  const hit = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
+  return hit ? prose(hit[1]) : null;
+};
+const visibleSummary = (html) => {
+  const hit = html.match(/<div jsname="ij8cu"[^>]*>\s*<p>([\s\S]*?)<\/p>/);
+  return hit ? prose(hit[1]) : null;
+};
+
 const pageVersion = (html) => (html.match(/"(\d+\.\d+(?:\.\d+)?)",\[\d+,\d+\],"\d+(?:\.\d+)? ?KiB"/) || [])[1];
 const pageLanguages = (html) => {
   const hit = html.match(/"\d+(?:\.\d+)? ?KiB",\[([^\]]*)\]/);
@@ -107,8 +121,18 @@ check(
   servedVersion === manifest.version,
   `the page says ${servedVersion ?? 'nothing'}`
 );
-check('the store serves the name the manifest resolves to', prose(en.html).includes(prose(manifest.name.replace(/^__MSG_(\w+)__$/, (m, key) => catalog('en')[key].message))), 'item name');
-check('the store serves the English summary', prose(en.html).includes(prose(summaryEn)), `expected ${JSON.stringify(summaryEn)}`);
+const nameOnPage = visibleName(en.html);
+check(
+  'the visible name is the name the manifest resolves to',
+  nameOnPage === prose(manifestName),
+  `the page shows ${JSON.stringify(nameOnPage)}`
+);
+const summaryOnPage = visibleSummary(en.html);
+check(
+  'the visible summary is the English summary',
+  summaryOnPage === prose(summaryEn),
+  `the page shows ${JSON.stringify(summaryOnPage)}`
+);
 check(
   'the store serves the English detailed description',
   prose(en.html).includes(prose(firstLine(detailedEn))),
@@ -121,7 +145,12 @@ check('the listing declares two languages', languages && languages.length === 2,
 
 group('the published page — French listing');
 check('the French page answers 200', fr.status === 200, `${PAGE}?hl=fr answered ${fr.status}`);
-check('the store serves the French summary', prose(fr.html).includes(prose(summaryFr)), `expected ${JSON.stringify(summaryFr)}`);
+const summaryOnFrPage = visibleSummary(fr.html);
+check(
+  'the visible summary is the French summary',
+  summaryOnFrPage === prose(summaryFr),
+  `the page shows ${JSON.stringify(summaryOnFrPage)}`
+);
 check(
   'the store serves the French detailed description',
   prose(fr.html).includes(prose(firstLine(detailedFr))),
