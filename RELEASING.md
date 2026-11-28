@@ -172,7 +172,8 @@ node scripts/check-published.mjs
 
 Run it after the store has approved the update, not before: the public listing lags the dashboard,
 so until then it fails on the version, the English description and both French fields. It is a
-release step rather than a pull-request check for exactly that reason.
+release step rather than a pull-request check for exactly that reason — the `published` workflow in
+Actions runs the same command by hand, from **Run workflow**, for a release done on GitHub.
 
 ## After the release
 

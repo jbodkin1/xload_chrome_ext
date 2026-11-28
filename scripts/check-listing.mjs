@@ -764,6 +764,16 @@ check('the release verifier it names exists', exists('scripts/verify-release.mjs
 // version's absence, which is correct and would fail every pull request.
 check('RELEASING.md names the published-page check', releasing.includes('node scripts/check-published.mjs'), 'step 9 should run it');
 check('the published-page check it names exists', exists('scripts/check-published.mjs'));
+// It is reachable from Actions for a release done on GitHub, and only from there: a workflow that
+// also ran on pull requests would be red until the store approved every version. The `on:` block is
+// checked textually — adding a trigger without deleting the manual one keeps both.
+const publishedWorkflow = exists('.github/workflows/published.yml') ? read('.github/workflows/published.yml') : '';
+check('the manual workflow runs the published-page check', publishedWorkflow.includes('node scripts/check-published.mjs'));
+check(
+  'the manual workflow is manual only',
+  publishedWorkflow.includes('workflow_dispatch:') && !/^\s+(push|pull_request|schedule):/m.test(publishedWorkflow),
+  'it cannot pass before the store approves a version, so it must not run on a pull request'
+);
 const verifier = exists('scripts/verify-release.mjs') ? read('scripts/verify-release.mjs') : '';
 check(
   'the release verifier hashes the downloaded asset',
